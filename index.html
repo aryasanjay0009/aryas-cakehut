@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#7b3f68">
+<title>Aryas Cakehut | Accounts</title>
+<style>
+:root{--plum:#743b62;--cream:#fffaf5;--ink:#2e2430;--muted:#756b74;--line:#eadfe6;--green:#287a55;--red:#b34242}
+*{box-sizing:border-box}body{margin:0;background:#f7f2f5;color:var(--ink);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:linear-gradient(120deg,#63314f,#9b6484);color:white;padding:22px 18px 18px}
+header h1{margin:0;font-size:24px}header p{margin:5px 0 0;opacity:.9}
+main{max-width:980px;margin:auto;padding:16px}
+nav{display:flex;gap:8px;overflow:auto;margin:0 0 16px}
+nav button,.btn{border:0;border-radius:10px;padding:11px 14px;background:#eee4eb;color:var(--plum);font-weight:650;white-space:nowrap}
+nav button.active,.btn.primary{background:var(--plum);color:white}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.card,.panel{background:white;border:1px solid var(--line);border-radius:14px;padding:15px;box-shadow:0 2px 8px #44203808}
+.metric small{color:var(--muted)}.metric strong{display:block;font-size:22px;margin-top:6px}
+.panel{margin-bottom:14px}.panel h2{font-size:18px;margin:0 0 12px}
+form .fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+label{display:block;font-size:13px;color:var(--muted);margin-bottom:5px}
+input,select,textarea{width:100%;padding:11px;border:1px solid #d9cbd4;border-radius:9px;background:white;color:var(--ink);font:inherit}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:600}
+.income{color:var(--green)}.expense{color:var(--red)}.hidden{display:none}.muted{color:var(--muted)}
+.notice{background:#fff6df;border:1px solid #f0dfae;padding:11px;border-radius:10px;font-size:13px;color:#665323}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
+@media(max-width:650px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}form .fields{grid-template-columns:1fr}main{padding:12px}table{font-size:12px}th,td{padding:8px 5px}}
+</style>
+</head>
+<body>
+<header><h1>🎂 Aryas Cakehut</h1><p>Business accounts · Financial year 2026–27 · INR (₹)</p></header>
+<main>
+<nav>
+<button class="active" data-tab="dashboard">Dashboard</button>
+<button data-tab="entry">Add entry</button>
+<button data-tab="register">Transactions</button>
+<button data-tab="reports">Reports</button>
+<button data-tab="backup">Backup & settings</button>
+</nav>
+<section id="dashboard">
+<div class="grid">
+<div class="card metric"><small>Total income</small><strong id="totalIncome">₹0.00</strong></div>
+<div class="card metric"><small>Total expenses</small><strong id="totalExpense">₹0.00</strong></div>
+<div class="card metric"><small>Net balance</small><strong id="netBalance">₹0.00</strong></div>
+<div class="card metric"><small>Transactions</small><strong id="count">0</strong></div>
+</div>
+<div class="panel"><h2>Recent transactions</h2><div id="recent" class="muted">No transactions yet. Add your first entry.</div></div>
+<div class="notice">This starter version stores entries in this browser on this device. It is not yet connected to Firebase, does not provide secure multi-user login or cloud synchronisation, and is not a complete double-entry accounting system. Export backups regularly.</div>
+</section>
+<section id="entry" class="hidden">
+<div class="panel"><h2>Add income or expense</h2>
+<form id="entryForm">
+<div class="fields">
+<div><label for="date">Date</label><input id="date" type="date" required></div>
+<div><label for="kind">Type</label><select id="kind"><option value="income">Income / Sale</option><option value="expense">Expense / Purchase</option></select></div>
+<div><label for="category">Category</label><select id="category"><option>Product sales</option><option>Ingredient purchase</option><option>Packaging</option><option>Delivery</option><option>Rent</option><option>Electricity / Gas</option><option>Equipment</option><option>Other</option></select></div>
+<div><label for="amount">Amount (₹)</label><input id="amount" type="number" min="0.01" step="0.01" required placeholder="0.00"></div>
+<div><label for="party">Customer / Supplier (optional)</label><input id="party" placeholder="Name"></div>
+<div><label for="method">Payment method</label><select id="method"><option>Cash</option><option>UPI</option><option>Bank</option><option>Card</option><option>Credit</option></select></div>
+<div style="grid-column:1/-1"><label for="notes">Description / notes</label><textarea id="notes" rows="2" placeholder="e.g. 1 kg plum cake order"></textarea></div>
+</div><div class="actions"><button class="btn primary" type="submit">Save transaction</button><button class="btn" type="reset">Clear</button></div>
+</form></div>
+</section>
+<section id="register" class="hidden"><div class="panel"><h2>Transaction register</h2><div style="overflow:auto"><table><thead><tr><th>Date</th><th>Type</th><th>Category / details</th><th>Party</th><th>Amount</th><th></th></tr></thead><tbody id="rows"></tbody></table></div></div></section>
+<section id="reports" class="hidden"><div class="panel"><h2>Income & expense summary</h2><div class="grid"><div><small class="muted">Income</small><strong id="rIncome">₹0.00</strong></div><div><small class="muted">Expenses</small><strong id="rExpense">₹0.00</strong></div><div><small class="muted">Surplus / (deficit)</small><strong id="rNet">₹0.00</strong></div></div><p class="muted">Summary of transactions recorded in this browser.</p></div></section>
+<section id="backup" class="hidden">
+<div class="panel"><h2>Business settings</h2><p><b>Business:</b> Aryas Cakehut</p><p><b>Accounting start date:</b> 1 April 2026</p><p><b>GST:</b> Not registered (as provided)</p><p><b>Opening balances:</b> Zero</p><p><b>Currency:</b> INR (₹)</p></div>
+<div class="panel"><h2>Backup and export</h2><p class="muted">Download a copy of your transactions or restore a previous JSON backup.</p><div class="actions"><button class="btn primary" id="exportJson">Download JSON backup</button><button class="btn" id="exportCsv">Export CSV</button></div><p style="margin-top:14px"><label for="restoreFile">Restore JSON backup</label><input id="restoreFile" type="file" accept="application/json"></p></div>
+<div class="notice">User roles planned: Owner / Administrator and Bakery Manager. Secure separate accounts and permissions will only work after the Firebase authentication and database integration is implemented.</div>
+</section>
+</main><footer>Aryas Cakehut · Starter accounting app · Keep a separate backup of your records.</footer>
+<script>
+const KEY='aryas_cakehut_transactions_v1';
+let items=[];try{items=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){items=[]}
+const money=n=>'₹'+Number(n||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const $=id=>document.getElementById(id);
+function save(){localStorage.setItem(KEY,JSON.stringify(items));render()}
+function totals(){let income=items.filter(x=>x.kind==='income').reduce((s,x)=>s+x.amount,0),expense=items.filter(x=>x.kind==='expense').reduce((s,x)=>s+x.amount,0);return{income,expense,net:income-expense}}
+function render(){
+ const t=totals();$('totalIncome').textContent=money(t.income);$('totalExpense').textContent=money(t.expense);$('netBalance').textContent=money(t.net);$('count').textContent=items.length;
+ $('rIncome').textContent=money(t.income);$('rExpense').textContent=money(t.expense);$('rNet').textContent=money(t.net);
+ const sorted=[...items].sort((a,b)=>b.date.localeCompare(a.date));
+ const row=x=>`<tr><td>${esc(x.date)}</td><td class="${x.kind}">${x.kind==='income'?'Income':'Expense'}</td><td>${esc(x.category)}${x.notes?' · '+esc(x.notes):''}</td><td>${esc(x.party||'—')}</td><td>${money(x.amount)}</td><td><button class="btn" data-del="${x.id}">Delete</button></td></tr>`;
+ $('rows').innerHTML=sorted.map(row).join('')||'<tr><td colspan="6" class="muted">No entries yet.</td></tr>';
+ $('recent').innerHTML=sorted.slice(0,5).map(x=>`<p><b>${esc(x.date)}</b> · ${esc(x.category)} <span class="${x.kind}">${x.kind==='income'?'+':'−'}${money(x.amount)}</span></p>`).join('')||'No transactions yet. Add your first entry.';
+}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('main section').forEach(s=>s.classList.toggle('hidden',s.id!==b.dataset.tab))}));
+$('date').value=new Date().toISOString().slice(0,10);
+$('entryForm').addEventListener('submit',e=>{e.preventDefault();items.push({id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),date:$('date').value,kind:$('kind').value,category:$('category').value,amount:Number($('amount').value),party:$('party').value,method:$('method').value,notes:$('notes').value});save();e.target.reset();$('date').value=new Date().toISOString().slice(0,10);alert('Transaction saved on this device.');document.querySelector('[data-tab="dashboard"]').click()});
+$('rows').addEventListener('click',e=>{let id=e.target.dataset.del;if(id&&confirm('Delete this transaction?')){items=items.filter(x=>x.id!==id);save()}});
+function download(name,data,type){let a=document.createElement('a'),url=URL.createObjectURL(new Blob([data],{type}));a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+$('exportJson').onclick=()=>download('aryas-cakehut-backup.json',JSON.stringify({business:'Aryas Cakehut',transactions:items},null,2),'application/json');
+$('exportCsv').onclick=()=>{let cols=['date','kind','category','amount','party','method','notes'];let csv=[cols.join(','),...items.map(x=>cols.map(k=>'"'+String(x[k]??'').replace(/"/g,'""')+'"').join(','))].join('\n');download('aryas-cakehut-transactions.csv',csv,'text/csv')};
+$('restoreFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let d=JSON.parse(await f.text()),a=Array.isArray(d)?d:d.transactions;if(!Array.isArray(a))throw Error();if(confirm('Replace current transactions with the backup?')){items=a;save();alert('Backup restored.')}}catch(err){alert('Could not read this backup file.')}e.target.value=''};
+render();
+</script>
+</body></html>
