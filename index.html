@@ -97,4 +97,10 @@ $('exportCsv').onclick=()=>{let cols=['date','kind','category','amount','party',
 $('restoreFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let d=JSON.parse(await f.text()),a=Array.isArray(d)?d:d.transactions;if(!Array.isArray(a))throw Error();if(confirm('Replace current transactions with the backup?')){items=a;save();alert('Backup restored.')}}catch(err){alert('Could not read this backup file.')}e.target.value=''};
 render();
 </script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./service-worker.js');
+  });}
+</script>
 </body></html>
