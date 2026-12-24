@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "aryas-cakehut-v10";
+const CACHE_NAME = "aryas-cakehut-v11";
 
 const FILES_TO_CACHE = [
   "./",
