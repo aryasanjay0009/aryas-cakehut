@@ -39,7 +39,7 @@ dialog#orderDetailsDialog::backdrop{background:rgba(20,5,14,.72)}
 .upcoming-card-total{display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;border-top:1px solid var(--line);margin-top:12px;padding-top:10px;font-size:12px}
 .upcoming-card-total strong{color:var(--ink)}
 @media(max-width:420px){.upcoming-card{padding:11px}.upcoming-card-meta{grid-template-columns:1fr 1fr}.upcoming-card-total{display:grid;grid-template-columns:1fr 1fr}.upcoming-card-total strong{grid-column:1/-1}}
-</style></head>
+.order-dialog-actions{position:sticky;bottom:-18px;margin:12px -18px -18px;padding:12px 18px calc(12px + env(safe-area-inset-bottom));display:flex;gap:10px;background:#fff8f2;border-top:1px solid #e1d5dd;z-index:3}.order-dialog-actions .btn{flex:1;min-height:46px}.order-dialog-body #detailOrderStatus{background:#fff;color:#2d2430;border:1px solid #b9aab3}.order-dialog-body #saveDetailStatus{min-height:46px}@media(max-width:420px){.order-dialog-actions{bottom:-14px;margin:10px -14px -14px;padding:10px 14px calc(10px + env(safe-area-inset-bottom))}}</style></head>
 <body>
 <header><h1>🎂 Aryas Cakehut</h1><p>Orders · Production · Sales · Accounts | FY 2026–27 · INR (₹)</p></header>
 <main>
@@ -157,6 +157,56 @@ document.addEventListener('click',e=>{let r=e.target.closest('[data-receipt]');i
 document.addEventListener('click',e=>{let b=e.target.closest('[data-action]');if(!b)return;let o=db.orders.find(x=>x.id===b.dataset.id);if(!o)return;if(b.dataset.action==='edit')editOrder(o);if(b.dataset.action==='next')nextStatus(o);if(b.dataset.action==='pay')addPayment(o)});
 function renderOutstanding(){let list=db.orders.filter(o=>o.saleType==='credit'&&o.status==='Delivered');let names=[...new Set(list.map(o=>o.customer))].sort();let sel=$('statementCustomer'),chosen=sel.value||'All';sel.innerHTML='<option value="All">All customers</option>'+names.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join('');sel.value=names.includes(chosen)?chosen:'All';let filtered=list.filter(o=>sel.value==='All'||o.customer===sel.value);let total=filtered.reduce((a,o)=>a+due(o),0),overdue=filtered.filter(o=>due(o)>0&&o.dueDate&&o.dueDate<today()).reduce((a,o)=>a+due(o),0),open=filtered.filter(o=>due(o)>0).length;$('outstandingSummary').innerHTML='<div class="grid"><div class="card metric"><small>Outstanding balance</small><strong>'+money(total)+'</strong></div><div class="card metric"><small>Overdue balance</small><strong>'+money(overdue)+'</strong></div><div class="card metric"><small>Open credit invoices</small><strong>'+open+'</strong></div><div class="card metric"><small>Total credit invoices</small><strong>'+filtered.length+'</strong></div></div>';$('outstandingTable').innerHTML=table([['Customer','Order / invoice','Delivery date','Due date','Invoice value','Received','Balance','Status'],...filtered.sort((a,b)=>(a.dueDate||'').localeCompare(b.dueDate||'')).map(o=>[esc(o.customer),esc(o.orderNo),esc(o.deliveryDate),'<span class="'+(due(o)>0&&o.dueDate&&o.dueDate<today()?'due':'')+'">'+esc(o.dueDate||'—')+'</span>',money(o.total),money(o.received),'<b>'+money(due(o))+'</b>',due(o)===0?'<span class="pill s-delivered">Paid</span>':(o.dueDate&&o.dueDate<today()?'<span class="pill s-cancelled">Overdue</span>':'<span class="pill s-confirmed">Due</span>')])],'No delivered credit invoices yet.');}
 function renderLedger(){let customers=[...new Set(db.orders.map(o=>o.customer).filter(Boolean))].sort();let sel=$('ledgerCustomer'),old=sel.value;sel.innerHTML='<option value="">Select customer</option>'+customers.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join('');sel.value=customers.includes(old)?old:'';let name=sel.value;if(!name){$('ledgerSummary').innerHTML='';$('ledgerTable').innerHTML='<div class="empty">Select a customer to view their ledger.</div>';return}let orders=db.orders.filter(o=>o.customer===name).sort((a,b)=>(a.deliveryDate||a.orderDate||'').localeCompare(b.deliveryDate||b.orderDate||''));let invoiced=orders.filter(o=>o.status==='Delivered').reduce((a,o)=>a+o.total,0),paid=orders.reduce((a,o)=>a+(+o.received||0),0),balance=orders.filter(o=>o.status!=='Cancelled').reduce((a,o)=>a+due(o),0);$('ledgerSummary').innerHTML='<div class="grid"><div class="card metric"><small>Delivered sales</small><strong>'+money(invoiced)+'</strong></div><div class="card metric"><small>Payments recorded</small><strong>'+money(paid)+'</strong></div><div class="card metric"><small>Current balance</small><strong>'+money(balance)+'</strong></div></div>';$('ledgerTable').innerHTML=table([['Date','Type','Order / invoice','Details','Debit','Credit','Balance','Receipt'],...orders.flatMap(o=>{let rows=[];let invDate=o.deliveryDate||o.orderDate||'';if(o.status==='Delivered')rows.push({date:invDate,type:'Invoice',ref:o.orderNo,detail:o.saleType==='credit'?'Credit sale':'Sale',debit:o.total,credit:0});ledgerPayments(o).forEach(p=>rows.push({date:p.date||'',type:'Payment',ref:o.orderNo,detail:(p.method||'Payment')+(p.note?' · '+p.note:''),receiptNo:p.receiptNo||('RCPT-'+o.orderNo+'-'+(p.date||'PAY')),debit:0,credit:+p.amount||0}));return rows}) .sort((a,b)=>a.date.localeCompare(b.date)).reduce((acc,x)=>{let prev=acc.length?acc[acc.length-1]._bal:0;let bal=prev+x.debit-x.credit;acc.push({...x,_bal:bal});return acc},[]).map(x=>[esc(x.date),x.type,esc(x.ref),esc(x.detail),x.debit?money(x.debit):'—',x.credit?money(x.credit):'—',money(x._bal),x.type==='Payment'?'<button class="btn small" data-receipt-order="'+esc(orders.find(o=>o.orderNo===x.ref)?.id||'')+'" data-receipt="'+esc(x.receiptNo)+'">Print receipt</button>':'—'])],'No ledger transactions for this customer.');}
+
+function addOrderItemRow(item={name:'',qty:1,price:0}){
+const wrap=document.createElement('div');wrap.className='lineitem';
+wrap.innerHTML='<div class="itemname"><label>Item / cake</label><input class="oi-name" required placeholder="Cake name / size"></div><div><label>Qty</label><input class="oi-qty" type="number" min="0.01" step="0.01" value="'+esc(item.qty??1)+'" required></div><div><label>Rate (₹)</label><input class="oi-price" type="number" min="0" step="0.01" value="'+esc(item.price??0)+'" required></div><div><label>Amount</label><input class="oi-amount" readonly value="₹0.00"></div><button type="button" class="btn secondary small remove" aria-label="Remove item">Remove</button>';
+wrap.querySelector('.oi-name').value=item.name||'';
+const update=()=>{const amount=(Number(wrap.querySelector('.oi-qty').value)||0)*(Number(wrap.querySelector('.oi-price').value)||0);wrap.querySelector('.oi-amount').value=money(amount);updateOrderTotal()};
+wrap.querySelectorAll('.oi-qty,.oi-price').forEach(el=>el.addEventListener('input',update));
+wrap.querySelector('.remove').onclick=()=>{wrap.remove();if(!$('items').children.length)addOrderItemRow();updateOrderTotal()};
+$('items').appendChild(wrap);update();
+}
+function updateOrderTotal(){const total=[...$('items').querySelectorAll('.lineitem')].reduce((sum,row)=>sum+(Number(row.querySelector('.oi-qty').value)||0)*(Number(row.querySelector('.oi-price').value)||0),0);$('orderTotal').textContent=money(total);return total}
+function resetForm(){
+editing=null;$('orderForm').reset();$('editId').value='';$('orderFormTitle').textContent='Create new order';
+$('orderDate').value=today();$('deliveryDate').value=today();$('received').value='0';$('status').value='New';$('saleType').value='cash';$('creditDays').value='30';
+$('items').innerHTML='';addOrderItemRow();
+}
+function editOrder(order){
+if(!order)return;
+editing=order.id;$('editId').value=order.id;$('orderFormTitle').textContent='Edit order '+(order.orderNo||'');
+$('customer').value=order.customer||'';$('mobile').value=order.mobile||'';$('source').value=order.source||'WhatsApp';
+$('orderDate').value=order.orderDate||today();$('deliveryDate').value=order.deliveryDate||today();$('deliveryTime').value=order.deliveryTime||'';
+$('saleType').value=order.saleType||'cash';$('creditDays').value=order.creditDays||30;$('paymentMethod').value=order.paymentMethod||'Cash';
+$('received').value=Number(order.received)||0;$('status').value=order.status||'New';$('notes').value=order.notes||'';
+$('items').innerHTML='';(Array.isArray(order.items)&&order.items.length?order.items:[{name:'',qty:1,price:0}]).forEach(it=>addOrderItemRow(it));
+go('neworder');$('orderFormTitle').textContent='Edit order '+(order.orderNo||'');
+}
+function nextStatus(order){
+const flow=['New','Confirmed','In production','Ready','Delivered'];
+const next=flow[Math.min(flow.indexOf(order.status)+1,flow.length-1)];
+if(!confirm('Change '+(order.orderNo||'this order')+' status from '+order.status+' to '+next+'?'))return;
+order.status=next;
+if(next==='Delivered'&&!db.sales.some(x=>x.orderId===order.id)){db.sales.push({id:uid(),orderId:order.id,invoiceNo:'INV-'+(order.orderNo||uid()),date:order.deliveryDate||today(),customer:order.customer,total:Number(order.total)||0,received:Number(order.received)||0});}
+save();refreshDashboard();
+}
+$('addItem').onclick=()=>addOrderItemRow();
+$('cancelEdit').onclick=()=>resetForm();
+$('orderForm').addEventListener('submit',e=>{
+e.preventDefault();
+const items=[...$('items').querySelectorAll('.lineitem')].map(row=>({name:row.querySelector('.oi-name').value.trim(),qty:Number(row.querySelector('.oi-qty').value)||0,price:Number(row.querySelector('.oi-price').value)||0})).filter(x=>x.name&&x.qty>0);
+if(!items.length){alert('Please add at least one valid order item.');return}
+const total=items.reduce((sum,x)=>sum+x.qty*x.price,0),received=Math.max(0,Number($('received').value)||0);
+if(received>total){alert('Amount received cannot exceed the order total.');return}
+const id=$('editId').value||uid(),existing=db.orders.find(x=>String(x.id)===String(id));
+const order={...(existing||{}),id,orderNo:existing?.orderNo||('AC-'+String(Date.now()).slice(-6)),customer:$('customer').value.trim(),mobile:$('mobile').value.trim(),source:$('source').value,orderDate:$('orderDate').value,deliveryDate:$('deliveryDate').value,deliveryTime:$('deliveryTime').value,saleType:$('saleType').value,creditDays:Number($('creditDays').value)||30,paymentMethod:$('paymentMethod').value,received,items,total,status:$('status').value,notes:$('notes').value.trim(),payments:existing?.payments||[]};
+if(existing){const previousReceived=Number(existing.received)||0;if(received>previousReceived)order.payments=[...(existing.payments||[]),{date:today(),amount:received-previousReceived,method:order.paymentMethod,note:'Additional amount recorded while editing'}];}
+else if(received>0)order.payments=[{date:today(),amount:received,method:order.paymentMethod,note:'Advance received'}];
+if(existing){const index=db.orders.findIndex(x=>x.id===id);db.orders[index]=order;}else db.orders.push(order);
+if(order.status==='Delivered'&&!db.sales.some(x=>x.orderId===id))db.sales.push({id:uid(),orderId:id,invoiceNo:'INV-'+order.orderNo,date:order.deliveryDate||today(),customer:order.customer,total,received});
+save();resetForm();go('orders');alert('Order '+order.orderNo+' saved successfully.');
+});
 function showOrderDetails(order){
 if(!order)return;
 const items=Array.isArray(order.items)?order.items:[];
@@ -166,8 +216,10 @@ $('orderDetailsTitle').textContent='Order '+(order.orderNo||'');
 body.innerHTML='<div class="grid"><div class="card"><small>Customer</small><strong>'+esc(order.customer||'—')+'</strong><div>'+esc(order.mobile||'')+'</div></div><div class="card"><small>Status</small><strong>'+statusPill(order.status)+'</strong></div><div class="card"><small>Order date</small><strong>'+esc(order.orderDate||'—')+'</strong></div><div class="card"><small>Delivery</small><strong>'+esc(order.deliveryDate||'—')+' '+esc(order.deliveryTime||'')+'</strong></div></div>'+
 '<h3>Items</h3>'+ (items.length?'<div class="tablewrap"><table><thead><tr><th>Item</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead><tbody>'+items.map(it=>'<tr><td>'+esc(it.name||'')+'</td><td>'+esc(it.qty??'')+'</td><td>'+money(it.price)+'</td><td>'+money((Number(it.qty)||0)*(Number(it.price)||0))+'</td></tr>').join('')+'</tbody></table></div>':'<p>No items recorded.</p>')+
 '<div class="grid" style="margin-top:14px"><div class="card"><small>Order total</small><strong>'+money(order.total)+'</strong></div><div class="card"><small>Received</small><strong>'+money(order.received)+'</strong></div><div class="card"><small>Balance</small><strong>'+money(due(order))+'</strong></div></div>'+
-'<h3>Payment history</h3>'+(payments.length?'<ul>'+payments.map(p=>'<li>'+esc(p.date||'')+' · '+esc(p.method||'Payment')+' · '+money(p.amount)+'</li>').join('')+'</ul>':'<p>No payments recorded.</p>')+
+'<h3>Update production status</h3><div class="fields"><div class="full"><label for="detailOrderStatus">Order status</label><select id="detailOrderStatus"><option>New</option><option>Confirmed</option><option>In production</option><option>Ready</option><option>Delivered</option><option>Cancelled</option></select></div></div><button type="button" class="btn primary" id="saveDetailStatus" style="margin-top:10px;width:100%">Save status</button><h3>Payment history</h3>'+(payments.length?'<ul>'+payments.map(p=>'<li>'+esc(p.date||'')+' · '+esc(p.method||'Payment')+' · '+money(p.amount)+'</li>').join('')+'</ul>':'<p>No payments recorded.</p>')+
 (order.notes?'<h3>Special instructions</h3><p>'+esc(order.notes)+'</p>':'');
+$('detailOrderStatus').value=order.status||'New';
+$('saveDetailStatus').onclick=()=>{const next=$('detailOrderStatus').value;if(next==='Delivered'&&!db.sales.some(x=>x.orderId===order.id))db.sales.push({id:uid(),orderId:order.id,invoiceNo:'INV-'+(order.orderNo||uid()),date:order.deliveryDate||today(),customer:order.customer,total:Number(order.total)||0,received:Number(order.received)||0});order.status=next;save();showOrderDetails(order);alert('Order status updated to '+next+'.');};
 $('editOrderFromDetails').onclick=()=>{ $('orderDetailsDialog').close(); editOrder(order); };
 $('orderDetailsDialog').showModal();
 }
