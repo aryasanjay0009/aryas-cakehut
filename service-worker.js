@@ -1,4 +1,4 @@
-const CACHE_NAME = "aryas-cakehut-v12";
+const CACHE_NAME = "aryas-cakehut-v13";
 const FILES_TO_CACHE = ["./manifest.json", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", event => {
