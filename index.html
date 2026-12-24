@@ -73,6 +73,12 @@ const KEY='aryas_cakehut_orders_v1',SAFETY_KEY=KEY+'_safety_backup';let db={orde
 try{const raw=localStorage.getItem(KEY);if(raw){const x=JSON.parse(raw);if(x&&Array.isArray(x.orders))db={orders:[],sales:[],expenses:[],purchases:[],stock:[],recipes:[],...x};else storageLoadError='Saved data was not in the expected format.'}}catch(e){storageLoadError='Saved data could not be read: '+(e.message||'storage error')}
 const $=id=>document.getElementById(id),money=n=>'₹'+Number(n||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2}),today=()=>new Date().toISOString().slice(0,10),uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
+function table(rows,emptyMessage){
+if(!Array.isArray(rows)||!rows.length)return '<div class="empty">'+esc(emptyMessage||'No records found.')+'</div>';
+const head=rows[0]||[];const body=rows.slice(1);
+if(!body.length)return '<div class="empty">'+esc(emptyMessage||'No records found.')+'</div>';
+return '<div class="tablewrap"><table><thead><tr>'+head.map(v=>'<th>'+String(v??'')+'</th>').join('')+'</tr></thead><tbody>'+body.map(row=>'<tr>'+head.map((_,i)=>'<td>'+String(row?.[i]??'—')+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+}
 function ledgerPayments(o){
 const rows=Array.isArray(o?.payments)?o.payments:[];
 if(rows.length)return rows;
