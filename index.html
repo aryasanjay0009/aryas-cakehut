@@ -95,7 +95,9 @@ return Math.max(0,total-Math.max(recorded,paymentTotal));
 }
 
 function save(){if(storageLoadError){alert('For safety, saving is paused because existing browser data could not be read. Do not clear browser data. Please contact support with this message: '+storageLoadError);return}try{const previous=localStorage.getItem(KEY);if(previous){const parsed=JSON.parse(previous);if(parsed&&Array.isArray(parsed.orders))localStorage.setItem(SAFETY_KEY,previous)}localStorage.setItem(KEY,JSON.stringify(db));render();renderModules()}catch(e){alert('Could not safely save your records. Please do not refresh or clear browser data. Error: '+(e.message||'storage error'))}}
-function go(tab){document.querySelectorAll('main>section').forEach(s=>s.classList.add('hidden'));$(tab).classList.remove('hidden');document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));if(tab==='neworder'&&!editing)resetForm();render();renderModules()}
+function syncSavedDatabase(){try{const raw=localStorage.getItem(KEY);if(raw){const saved=JSON.parse(raw);if(saved&&Array.isArray(saved.orders)){db={orders:[],sales:[],expenses:[],purchases:[],stock:[],recipes:[],...saved};storageLoadError=null}}}catch(e){storageLoadError='Saved data could not be read: '+(e.message||'storage error')}}
+function refreshDashboard(){syncSavedDatabase();render();renderModules()}
+function go(tab){document.querySelectorAll('main>section').forEach(s=>s.classList.add('hidden'));$(tab).classList.remove('hidden');document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));if(tab==='neworder'&&!editing)resetForm();refreshDashboard()}
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>go(b.dataset.tab));document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
 function getProductionOrders(){return db.orders.filter(o=>!['Delivered','Cancelled'].includes(o.status)&&o.deliveryDate>=today()).sort((a,b)=>(a.deliveryDate+(a.deliveryTime||'')).localeCompare(b.deliveryDate+(b.deliveryTime||'')))}
 function productionMessage(list){
