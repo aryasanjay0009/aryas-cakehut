@@ -72,6 +72,20 @@
 const KEY='aryas_cakehut_orders_v1',SAFETY_KEY=KEY+'_safety_backup';let db={orders:[],sales:[],expenses:[],purchases:[],stock:[],recipes:[]},editing=null,storageLoadError=null;
 try{const raw=localStorage.getItem(KEY);if(raw){const x=JSON.parse(raw);if(x&&Array.isArray(x.orders))db={orders:[],sales:[],expenses:[],purchases:[],stock:[],recipes:[],...x};else storageLoadError='Saved data was not in the expected format.'}}catch(e){storageLoadError='Saved data could not be read: '+(e.message||'storage error')}
 const $=id=>document.getElementById(id),money=n=>'₹'+Number(n||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2}),today=()=>new Date().toISOString().slice(0,10),uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function ledgerPayments(o){
+const rows=Array.isArray(o?.payments)?o.payments:[];
+if(rows.length)return rows;
+const received=Number(o?.received)||0;
+return received>0?[{date:o.paymentDate||o.orderDate||'',amount:received,method:o.paymentMethod||'Payment',note:'Recorded payment'}]:[];
+}
+function due(o){
+const total=Math.max(0,Number(o?.total)||0);
+const recorded=Math.max(0,Number(o?.received)||0);
+const paymentTotal=ledgerPayments(o).reduce((sum,p)=>sum+Math.max(0,Number(p?.amount)||0),0);
+return Math.max(0,total-Math.max(recorded,paymentTotal));
+}
+
 function save(){if(storageLoadError){alert('For safety, saving is paused because existing browser data could not be read. Do not clear browser data. Please contact support with this message: '+storageLoadError);return}try{const previous=localStorage.getItem(KEY);if(previous){const parsed=JSON.parse(previous);if(parsed&&Array.isArray(parsed.orders))localStorage.setItem(SAFETY_KEY,previous)}localStorage.setItem(KEY,JSON.stringify(db));render();renderModules()}catch(e){alert('Could not safely save your records. Please do not refresh or clear browser data. Error: '+(e.message||'storage error'))}}
 function go(tab){document.querySelectorAll('main>section').forEach(s=>s.classList.add('hidden'));$(tab).classList.remove('hidden');document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));if(tab==='neworder'&&!editing)resetForm()}
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>go(b.dataset.tab));document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
