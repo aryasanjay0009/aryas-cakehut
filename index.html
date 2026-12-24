@@ -116,7 +116,53 @@ $('orderFilter').onchange=render;$('statementCustomer').onchange=renderOutstandi
 $('backup').onclick=()=>download('aryas-cakehut-backup-'+today()+'.json',JSON.stringify(db,null,2),'application/json');
 let recoveryCandidates=[];
 $('scanRecovery').onclick=()=>{recoveryCandidates=[];let report=[];for(let i=0;i<localStorage.length;i++){let k=localStorage.key(i),raw=localStorage.getItem(k);try{let v=JSON.parse(raw);if(v&&typeof v==='object'&&Array.isArray(v.orders)){recoveryCandidates.push({key:k,data:v});report.push(k+': '+v.orders.length+' orders, '+(v.sales||[]).length+' sales');}}catch(e){}}$('recoveryReport').textContent=report.length?'Found saved data: '+report.join(' | '):'No order database found in this website storage. Current database: '+db.orders.length+' orders. This scan cannot see data saved under another browser/app storage area.';$('exportRecovery').style.display=recoveryCandidates.length?'inline-block':'none'};
-$('exportRecovery').onclick=()=>{if(!recoveryCandidates.length)return;download('Aryas-Cakehut-Recovery-Candidates-'+today()+'.json',JSON.stringify({recoveredAt:new Date().toISOString(),candidates:recoveryCandidates},null,2),'application/json')};$('csv').onclick=()=>{let rows=[['Order No','Customer','Mobile','Source','Order Date','Delivery Date','Delivery Time','Items','Total','Received','Balance','Status'],...db.orders.map(o=>[o.orderNo,o.customer,o.mobile,o.source,o.orderDate,o.deliveryDate,o.deliveryTime,o.items.map(i=>`${i.name} x ${i.qty}`).join('; '),o.total,o.received,due(o),o.status])];download('aryas-cakehut-orders.csv',rows.map(r=>r.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')).join('\n'),'text/csv')};$('restore').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let x=JSON.parse(await f.text());if(!x||!Array.isArray(x.orders)||!Array.isArray(x.sales))throw new Error('This file does not contain the required orders and sales arrays.');if(!confirm('Replace current local order data with this backup?'))return;const current=localStorage.getItem(KEY);if(current!==null){const safeKey=KEY+'_before_restore_'+Date.now();localStorage.setItem(safeKey,current);const parsed=(()=>{try{return JSON.parse(current)}catch(_){return null}})();if(parsed&&Array.isArray(parsed.orders))localStorage.setItem(SAFETY_KEY,current)}const clean={orders:[],sales:[],expenses:[],purchases:[],stock:[],recipes:[],...x};const serialized=JSON.stringify(clean);localStorage.setItem(KEY,serialized);const verify=JSON.parse(localStorage.getItem(KEY)||'null');if(!verify||!Array.isArray(verify.orders)||verify.orders.length!==clean.orders.length)throw new Error('The browser did not confirm that all restored orders were saved.');db=clean;storageLoadError=null;render();renderModules();alert('Backup restored and verified in this browser. Orders saved: '+db.orders.length+'. Please download a fresh backup now.')}catch(err){alert('Restore could not be completed safely: '+(err.message||'Unknown error')+'. Your original file has not been changed.')}e.target.value=''};
+$('exportRecovery').onclick=()=>{if(!recoveryCandidates.length)return;download('Aryas-Cakehut-Recovery-Candidates-'+today()+'.json',JSON.stringify({recoveredAt:new Date().toISOString(),candidates:recoveryCandidates},null,2),'application/json')};$('csv').onclick=()=>{let rows=[['Order No','Customer','Mobile','Source','Order Date','Delivery Date','Delivery Time','Items','Total','Received','Balance','Status'],...db.orders.map(o=>[o.orderNo,o.customer,o.mobile,o.source,o.orderDate,o.deliveryDate,o.deliveryTime,o.items.map(i=>`${i.name} x ${i.qty}`).join('; '),o.total,o.received,due(o),o.status])];download('aryas-cakehut-orders.csv',rows.map(r=>r.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')).join('\n'),'text/csv')};$('restore').onchange=async e=>{
+let file=e.target.files[0];if(!file)return;
+try{
+let imported=JSON.parse(await file.text());
+if(Array.isArray(imported.candidates)){
+const candidate=imported.candidates.find(c=>c&&c.key===KEY&&c.data&&Array.isArray(c.data.orders))
+||imported.candidates.find(c=>c&&c.key===SAFETY_KEY&&c.data&&Array.isArray(c.data.orders))
+||imported.candidates.find(c=>c&&c.data&&Array.isArray(c.data.orders));
+if(!candidate)throw new Error('No valid Aryas Cakehut order database was found in this recovery file.');
+imported=candidate.data;
+}
+if(!imported||!Array.isArray(imported.orders))throw new Error('This file does not contain a valid orders array.');
+const currentRaw=localStorage.getItem(KEY);
+let current=currentRaw?JSON.parse(currentRaw):db;
+if(!current||!Array.isArray(current.orders))current=db;
+const mergeRecords=(oldRows,newRows,keyFn)=>{
+const out=[...(Array.isArray(oldRows)?oldRows:[])],seen=new Set(out.map(x=>keyFn(x)));
+for(const item of (Array.isArray(newRows)?newRows:[])){const k=keyFn(item);if(!seen.has(k)){out.push(item);seen.add(k)}}
+return out;
+};
+const identity=x=>String(x?.id||x?.orderNo||JSON.stringify(x));
+const merged={
+...current,
+...imported,
+orders:mergeRecords(current.orders,imported.orders,x=>String(x?.id||x?.orderNo||JSON.stringify(x))),
+sales:mergeRecords(current.sales,imported.sales,identity),
+expenses:mergeRecords(current.expenses,imported.expenses,identity),
+purchases:mergeRecords(current.purchases,imported.purchases,identity),
+stock:mergeRecords(current.stock,imported.stock,x=>String(x?.id||((x?.name||'')+'|'+(x?.unit||''))||JSON.stringify(x))),
+recipes:mergeRecords(current.recipes,imported.recipes,identity)
+};
+if(!confirm('Recover '+imported.orders.length+' order(s) and merge them with this device’s existing records? Existing orders and accounting data will be kept; duplicate order IDs will not be added twice.'))return;
+if(currentRaw!==null){
+localStorage.setItem(KEY+'_before_restore_'+Date.now(),currentRaw);
+localStorage.setItem(SAFETY_KEY,currentRaw);
+}
+const serialized=JSON.stringify(merged);
+localStorage.setItem(KEY,serialized);
+const verify=JSON.parse(localStorage.getItem(KEY)||'null');
+const collections=['orders','sales','expenses','purchases','stock','recipes'];
+if(!verify||collections.some(k=>!Array.isArray(verify[k])||verify[k].length!==merged[k].length))throw new Error('The browser could not verify every restored record.');
+db=verify;storageLoadError=null;render();renderModules();
+const added=merged.orders.length-(current.orders||[]).length;
+alert('Recovery completed and verified. '+added+' new order(s) added; '+(merged.orders.length-added)+' existing order(s) retained. Existing sales, expenses, purchases, stock and recipes were preserved. Download a fresh backup now.');
+}catch(err){alert('Recovery could not be completed safely: '+(err.message||'Unknown error')+'. Please keep your recovery file and do not clear browser data.')}
+finally{e.target.value=''}
+};
 function download(name,data,type){let a=document.createElement('a'),u=URL.createObjectURL(new Blob([data],{type}));a.href=u;a.download=name;a.click();URL.revokeObjectURL(u)}
 
 
